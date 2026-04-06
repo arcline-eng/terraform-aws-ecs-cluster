@@ -44,3 +44,9 @@ variable "create_service_role" {
   default     = true
   type        = bool
 }
+
+variable "container_insights_log_retention_days" {
+  description = "Number of days to retain Container Insights logs"
+  type        = number
+  default     = 30
+}

@@ -97,3 +97,62 @@ resource "aws_autoscaling_group" "capacity_provider_asg" {
     }
   }
 }
+
+# -----------------------------------------------
+# CloudWatch Container Insights - Enhanced Observability
+# -----------------------------------------------
+
+resource "aws_cloudwatch_log_group" "container_insights" {
+  name              = "/aws/ecs/containerinsights/${var.name}/performance"
+  kms_key_id        = aws_kms_key.kmskey.arn
+  retention_in_days = var.container_insights_log_retention_days
+
+  tags = merge(var.tags, {
+    Name = "${var.name}-container-insights"
+  })
+}
+
+resource "aws_ecs_task_definition" "cwagent_daemon" {
+  family                   = "${var.name}-cwagent-daemon"
+  network_mode             = "bridge"
+  requires_compatibilities = ["EC2"]
+  cpu                      = 128
+  memory                   = 64
+
+  container_definitions = jsonencode([
+    {
+      name      = "cloudwatch-agent"
+      image     = "public.ecr.aws/cloudwatch-agent/cloudwatch-agent:latest"
+      cpu       = 128
+      memory    = 64
+      essential = true
+
+      environment = [
+        {
+          name  = "USE_DEFAULT_CONFIG"
+          value = "true"
+        }
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.container_insights.name
+          "awslogs-region"        = var.region
+          "awslogs-stream-prefix" = "cwagent"
+        }
+      }
+    }
+  ])
+
+  tags = var.tags
+}
+
+resource "aws_ecs_service" "cwagent_daemon" {
+  name                = "${var.name}-cwagent-daemon"
+  cluster             = aws_ecs_cluster.ecs_cluster.id
+  task_definition     = aws_ecs_task_definition.cwagent_daemon.arn
+  scheduling_strategy = "DAEMON"
+
+  tags = var.tags
+}

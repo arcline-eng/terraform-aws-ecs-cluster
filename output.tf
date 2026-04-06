@@ -32,3 +32,8 @@ output "ecs_capacity_provider_id" {
   description = "The ID of the ECS cluster's capacity provider"
   value       = aws_ecs_capacity_provider.capacity_provider.id
 }
+
+output "container_insights_log_group_arn" {
+  description = "The ARN of the CloudWatch Container Insights log group"
+  value       = aws_cloudwatch_log_group.container_insights.arn
+}
